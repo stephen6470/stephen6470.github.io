@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mungaa ❤️ Mebscy – be my Valentine?</title>
+
+  <!-- Tailwind for quick styling, confetti & YouTube iframe API -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  
+  <style>
+    /* Romantic dark gradient, glowing hearts & smooth animations */
+    body {
+      background: radial-gradient(circle at 30% 20%, #2c0000, #0a0000);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Main card: glassmorphism with subtle glow */
+    #card {
+      background: rgba(20, 5, 10, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 120, 140, 0.4);
+      box-shadow: 0 25px 40px -12px rgba(180, 0, 40, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .heartbeat {
+      animation: heartbeat 1.3s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.25); color: #ffb7c5; }
+      50% { transform: scale(1.4); color: #ff8da1; }
+    }
+
+    .fade {
+      animation: fadeSlide 0.8s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating hearts – generated in JS but extra style backup */
+    .floating-heart {
+      position: fixed;
+      bottom: -20px;
+      color: rgba(255, 140, 180, 0.7);
+      text-shadow: 0 0 10px rgba(255, 80, 120, 0.6);
+      animation: float 6.5s linear infinite;
+      pointer-events: none;
+      z-index: 50;
+      user-select: none;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-110vh) rotate(15deg); opacity: 0; }
+    }
+
+    /* Yes button gentle scale + heart pulse */
+    #yesBtn {
+      transition: transform 0.25s ease, background 0.2s;
+    }
+
+    /* No button – absolute so it can flee. Starts relative within flex, but JS overrides to fixed/absolute */
+    #noBtn {
+      transition: left 0.1s ease, top 0.1s ease, background 0.2s;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      background: #6b4e4e;
+    }
+
+    #noBtn:hover {
+      background: #7a5a5a;
+    }
+
+    /* Love letter soft look */
+    #loveLetter {
+      background: rgba(255, 235, 240, 0.9);
+      color: #3a1a1a;
+      padding: 1.8rem;
+      border-radius: 32px 12px 32px 12px;
+      box-shadow: inset 0 0 0 1px rgba(255, 200, 200, 0.7), 0 10px 20px rgba(0,0,0,0.2);
+      border-left: 6px solid #ff99aa;
+    }
+
+    /* Hidden offscreen player for YT */
+    #player {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+    }
+
+    /* responsive text */
+    h1, h2 {
+      text-shadow: 0 0 12px #ff3366;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center">
+
+  <!-- YouTube placeholder – API will take over -->
+  <div id="player"></div>
+
+  <!-- MAIN CARD: romantic dialogue container -->
+  <div id="card" class="p-8 md:p-12 rounded-4xl w-[90%] max-w-xl text-center shadow-2xl fade">
+
+    <!-- ---------- STAGE 1 : INTRO / MESSAGES ---------- -->
+    <div id="introStage" class="transition-opacity">
+      <h1 id="message" class="text-4xl md:text-5xl font-light mb-10 leading-relaxed tracking-wide">
+        Hey Cherie...
+      </h1>
+      <button onclick="nextMessage()" 
+        class="bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white px-10 py-4 rounded-full text-xl shadow-lg transition-all duration-300 hover:scale-105 border border-white/20">
+        💘 Click Me 💘
+      </button>
+      <p class="text-sm text-rose-200 mt-6 opacity-80">(music will softly begin)</p>
+    </div>
+
+    <!-- ---------- STAGE 2 : THE BIG QUESTION ---------- -->
+    <div id="questionStage" class="hidden flex flex-col items-center">
+      <div class="text-7xl heartbeat mb-4 drop-shadow-2xl">❤️</div>
+      <h2 class="text-4xl md:text-5xl font-bold text-white mb-12 leading-snug">
+        Will you be my Valentine?
+      </h2>
+
+      <div class="flex justify-center items-center gap-8 relative w-full">
+        <!-- YES button stays visible & grows -->
+        <button id="yesBtn" onclick="acceptProposal()" 
+          class="bg-emerald-500 hover:bg-emerald-600 px-12 py-4 rounded-full text-2xl font-bold shadow-2xl transition-all border-2 border-white/40">
+          YES 💎
+        </button>
+
+        <!-- NO button – ABSOLUTE positioning to run away; will be moved via JS -->
+        <button id="noBtn" 
+          class="bg-gray-600 px-8 py-3 rounded-full text-lg font-semibold absolute left-[60%] top-0" 
+          style="position:absolute; left:65%; transform:translateX(-50%);">
+          No
+        </button>
+      </div>
+      <p class="text-rose-200 mt-14 text-sm italic">(the 'No' button is shy...)</p>
+    </div>
+
+    <!-- ---------- STAGE 3 : ACCEPTED / FOREVER ---------- -->
+    <div id="successStage" class="hidden fade space-y-6">
+      <div class="text-7xl animate-bounce drop-shadow-[0_0_25px_rgba(255,100,150,1)] mb-2">💞</div>
+      <h2 class="text-4xl md:text-5xl font-bold text-pink-100">She said YES! 💍</h2>
+      <p class="text-2xl text-rose-100">
+        Mungaa + Cherie ❤️ Forever starts now.
+      </p>
+
+      <button onclick="revealLetter()" 
+        class="bg-rose-600 hover:bg-rose-700 text-white px-10 py-4 rounded-full text-xl shadow-2xl transition-all hover:scale-110 border border-rose-300 mt-4">
+        💌 Open My Heart 💌
+      </button>
+
+      <!-- hidden love letter appears elegantly – with updated wording as requested -->
+      <div id="loveLetter" class="hidden mt-8 text-left text-lg fade rounded-3xl mx-2">
+        <span class="text-3xl float-left mr-3">📜</span>
+        Cherie,<br><br>
+        From the moment you walked into my life, everything changed.  
+        You made my world warmer, softer, brighter.  
+        Every smile of yours feels like sunlight breaking through clouds.  
+        <br><br>
+        I don’t just want today with you…  
+        I want you forever.  
+        <br><br>
+        <span class="text-2xl align-middle">💗</span> Forever yours,<br>
+        <strong class="text-2xl text-rose-800">Mungaa ❤️</strong>
+        <div class="mt-2 text-right">— Mungaa ✨</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ------------------------------------------------------------------
+       ROMANTIC ENGINE: messages, dodging no-button, confetti, floating hearts, music
+       UPDATED: love letter wording: "Cherie", "I want you forever", "Mungaa"
+       ------------------------------------------------------------------ */
+
+    // --- YOUTUBE MUSIC (Coldplay - Yellow, the perfect love song) ---
+    let player;
+    let musicStarted = false;
+
+    window.onYouTubeIframeAPIReady = function() {
+      player = new YT.Player('player', {
+        height: '1',
+        width: '1',
+        videoId: 'yKNxeF4KMsY',   // Yellow – Coldplay
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          showinfo: 0,
+          iv_load_policy: 3,
+          disablekb: 1,
+          fs: 0
+        },
+        events: {
+          'onReady': onPlayerReady
+        }
+      });
+    };
+
+    function onPlayerReady(event) {
+      // player loaded, waiting for click to play
+    }
+
+    function playMusic() {
+      if (player && !musicStarted) {
+        try {
+          player.unMute();
+          player.setVolume(65); // gentle background
+          player.playVideo();
+          musicStarted = true;
+        } catch(e) {
+          console.log("music play delayed");
+        }
+      }
+    }
+
+    // --- HEART STRING MESSAGES (story-like) ---
+    const messages = [
+      "Hey Cherie...",
+      "From the moment we met, something felt different.",
+      "You make my world softer and brighter.",
+      "Every laugh with you feels like magic.",
+      "So Mebscy... I need to ask you something important."
+    ];
+
+    let currentIndex = 0;
+    const messageEl = document.getElementById("message");
+    const introStage = document.getElementById("introStage");
+    const questionStage = document.getElementById("questionStage");
+    const successStage = document.getElementById("successStage");
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+
+    // --- NEXT MESSAGE / PROCEED TO QUESTION ---
+    window.nextMessage = function() {
+      playMusic();    // first click starts yellow
+      
+      if (currentIndex < messages.length - 1) {
+        currentIndex++;
+        messageEl.innerText = messages[currentIndex];
+      } 
+      // when we reach the last message, next click transitions
+      else if (currentIndex === messages.length - 1) {
+        currentIndex++;
+        introStage.classList.add("hidden");
+        questionStage.classList.remove("hidden");
+        // reposition noBtn initially after becoming visible
+        setTimeout(() => {
+          if (noBtn) {
+            noBtn.style.position = 'absolute';
+            noBtn.style.left = (window.innerWidth * 0.6) + 'px';
+            noBtn.style.top = (window.innerHeight * 0.6) + 'px';
+          }
+        }, 20);
+      }
+    };
+
+    // --- DODGE LOGIC: 'No' button flees, after 3 attempts vanishes + yes grows ---
+    let noAttempts = 0;
+
+    function dodgeButton() {
+      if (!noBtn) return;
+      if (noBtn.style.display === 'none') return; // already gone
+
+      noAttempts++;
+
+      // after 3 escapes → disappear forever
+      if (noAttempts >= 3) {
+        noBtn.style.display = 'none';
+        // give extra love to YES button
+        yesBtn.style.transform = 'scale(1.25)';
+        yesBtn.style.boxShadow = '0 0 25px #ff6b81';
+        return;
+      }
+
+      // move to a random position, keep fully inside viewport
+      const padding = 20;
+      let leftMin = padding;
+      let leftMax = window.innerWidth - noBtn.offsetWidth - padding;
+      let topMin = padding;
+      let topMax = window.innerHeight - noBtn.offsetHeight - padding;
+
+      // ensure we don't go out of bounds
+      if (leftMax < leftMin) leftMax = leftMin + 100;
+      if (topMax < topMin) topMax = topMin + 100;
+
+      const randomLeft = Math.max(leftMin, Math.min(leftMax, Math.random() * leftMax));
+      const randomTop = Math.max(topMin, Math.min(topMax, Math.random() * topMax));
+
+      noBtn.style.left = randomLeft + 'px';
+      noBtn.style.top = randomTop + 'px';
+      
+      // YES button gets bigger and more confident 
+      const scale = 1 + (noAttempts * 0.2);
+      yesBtn.style.transform = `scale(${scale})`;
+      yesBtn.style.transition = 'transform 0.2s';
+
+      // wiggle the no button for cuteness
+      noBtn.style.transform = 'rotate(-2deg) scale(0.95)';
+      setTimeout(() => { if(noBtn) noBtn.style.transform = 'rotate(0deg) scale(1)'; }, 120);
+    }
+
+    // attach both mouseover and focus (for accessibility)
+    noBtn.addEventListener('mouseover', dodgeButton);
+    noBtn.addEventListener('focus', dodgeButton);
+    // also if the button appears under cursor, quickly dodge
+    window.addEventListener('load', function() {
+      if (noBtn) {
+        noBtn.style.position = 'absolute';
+      }
+    });
+
+    // on window resize ensure noBtn not stuck off-screen
+    window.addEventListener('resize', function() {
+      if (noBtn && noBtn.style.display !== 'none' && noAttempts < 3) {
+        let left = parseFloat(noBtn.style.left);
+        let top = parseFloat(noBtn.style.top);
+        if (left > window.innerWidth - 100) noBtn.style.left = (window.innerWidth - 150) + 'px';
+        if (top > window.innerHeight - 100) noBtn.style.top = (window.innerHeight - 150) + 'px';
+        if (left < 0) noBtn.style.left = '40px';
+        if (top < 0) noBtn.style.top = '40px';
+      }
+    });
+
+    // --- ACCEPT PROPOSAL: CONFETTI, HAPTIC, SUCCESS STAGE ---
+    window.acceptProposal = function() {
+      // hide question stage, show forever stage
+      questionStage.classList.add("hidden");
+      successStage.classList.remove("hidden");
+      
+      // tiny vibration if supported
+      if (navigator.vibrate) navigator.vibrate([100, 50, 150]);
+
+      // celebrate with confetti storm
+      launchConfetti();
+      
+      // peace at last – hide no button
+      if (noBtn) noBtn.style.display = 'none';
+      
+      // heart floating continues (it's fine)
+    };
+
+    // --- CONFETTI BURST (romantic shimmer) ---
+    function launchConfetti() {
+      let duration = 4 * 1000;
+      let end = Date.now() + duration;
+
+      (function frame() {
+        confetti({
+          particleCount: 7,
+          spread: 75,
+          origin: { y: 0.6, x: 0.4 },
+          colors: ['#ffb3ba', '#ff6f91', '#ffcccb', '#ff8c9e', '#ffb2c1']
+        });
+        confetti({
+          particleCount: 5,
+          spread: 45,
+          origin: { y: 0.5, x: 0.7 },
+          colors: ['#ffb7c5', '#ff99aa', '#ff708d']
+        });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    }
+
+    // --- REVEAL LOVE LETTER (with updated wording already in HTML) ---
+    window.revealLetter = function() {
+      const letter = document.getElementById("loveLetter");
+      letter.classList.remove("hidden");
+      // gentle confetti puff when reading
+      confetti({ particleCount: 18, spread: 45, origin: { y: 0.7 } });
+    };
+
+    // --- FLOATING HEARTS (continuous love) ---
+    function createFloatingHeart() {
+      const heart = document.createElement("div");
+      heart.classList.add("floating-heart");
+      heart.innerHTML = ['❤️', '🧡', '💖', '💗', '💘', '💝', '❤️‍🔥'][Math.floor(Math.random() * 7)];
+      heart.style.left = Math.random() * 100 + "%";
+      heart.style.fontSize = (Math.floor(Math.random() * 36) + 24) + "px"; // 24–60px
+      heart.style.animationDuration = (Math.random() * 4 + 5).toFixed(2) + "s";
+      heart.style.opacity = Math.random() * 0.5 + 0.4;
+      document.body.appendChild(heart);
+
+      setTimeout(() => { heart.remove(); }, 8000);
+    }
+
+    // start floating hearts – interval stored for possible clear, but we keep it romantic
+    let heartInterval = setInterval(createFloatingHeart, 380);
+    
+    // also generate initial batch
+    for (let i = 0; i < 8; i++) setTimeout(createFloatingHeart, i * 70);
+
+    // (optional) stop hearts if needed – but not necessary, they add vibe
+
+    // reposition 'No' button after window resize and when stage changes
+    function initialNoPosition() {
+      if (noBtn && questionStage.classList.contains('hidden') === false) {
+        noBtn.style.left = (window.innerWidth * 0.65) + 'px';
+        noBtn.style.top = (window.innerHeight * 0.6) + 'px';
+      }
+    }
+
+    // call on load & stage reveal
+    window.addEventListener('resize', initialNoPosition);
+    
+  </script>
+
+  <!-- small extra adjustment for tailwind container & fixed noBtn when appearing -->
+  <script>
+    (function adjustNoBtnOnShow() {
+      // observer to catch when questionStage becomes visible, reposition noBtn
+      const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+          if (mutation.target.id === 'questionStage' && !mutation.target.classList.contains('hidden')) {
+            if (noBtn) {
+              noBtn.style.position = 'absolute';
+              noBtn.style.left = (window.innerWidth * 0.6) + 'px';
+              noBtn.style.top = (window.innerHeight * 0.55) + 'px';
+              noBtn.style.display = 'block';
+            }
+          }
+        });
+      });
+
+      const qStage = document.getElementById('questionStage');
+      if (qStage) {
+        observer.observe(qStage, { attributes: true, attributeFilter: ['class'] });
+      }
+    })();
+  </script>
+
+  <!-- start YouTube API script -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+  
+</body>
+</html>
